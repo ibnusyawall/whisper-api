@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const path = require('path');
 const cors = require('cors');
@@ -9,7 +11,6 @@ const instanceManager = require('./services/whatsappInstanceManager.service');
 const modeConfig = require('./config/mode.config');
 const routes = require('./routes');
 
-require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;

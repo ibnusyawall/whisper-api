@@ -9,6 +9,10 @@ const logLevels = {
     debug: 3
 };
 
+// LOG_LEVEL is shared by stdout and the rotating application log.
+const requestedLevel = (process.env.LOG_LEVEL || 'info').toLowerCase();
+const logLevel = Object.hasOwn(logLevels, requestedLevel) ? requestedLevel : 'info';
+
 // Create logs directory if it doesn't exist
 const fs = require('fs');
 const logsDir = path.join(__dirname, '../../logs');
@@ -29,11 +33,12 @@ const logFormat = winston.format.combine(
 // Create winston logger
 const logger = winston.createLogger({
     levels: logLevels,
+    level: logLevel,
     format: logFormat,
     transports: [
         // Console transport
         new winston.transports.Console({
-            level: 'debug',
+            level: logLevel,
             format: winston.format.combine(
                 winston.format.colorize(),
                 winston.format.simple()
@@ -42,7 +47,7 @@ const logger = winston.createLogger({
         // File transport for all logs
         new winston.transports.File({
             filename: path.join(logsDir, 'app.log'),
-            level: 'info',
+            level: logLevel,
             maxsize: 5242880, // 5MB
             maxFiles: 10,
             format: logFormat

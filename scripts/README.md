@@ -131,3 +131,42 @@ tail -f logs/cron-cleanup.log
 4. **No recovery** - deleted data cannot be restored
 5. **Cascade deletion** - removing instances also removes related messages/webhooks
 
+
+
+## Offline legacy-to-multi-instance migration
+
+This is a one-time migration, not a runtime service. It copies the existing root
+`auth/*.json` files into `auth/<phone>/` and creates an instance record without
+starting a socket or calling logout. It never overwrites or removes the original.
+Do not run it on a live session.
+
+1. Stop all Whisper processes (including PM2 workers). Keep MongoDB running.
+   Disable any scheduled sandbox cleanup. Back up auth and the database securely.
+2. Set `WHATSAPP_MODE=multi` and `SANDBOX_MODE=false` in the actual service
+   environment; do not start hybrid or legacy with the copied credentials.
+3. From the repository root, run `npx prisma generate` if needed, then:
+
+```bash
+node scripts/migrate-legacy-auth.js --phone 628123456789
+# Only after the dry run and offline/backup checks:
+node scripts/migrate-legacy-auth.js --phone 628123456789 --apply
+```
+
+   Use the number that owns the legacy session. If the destination directory or
+   database record exists, the script refuses to overwrite it. If it cannot
+   verify the account identity or fails partway through, stop and inspect the
+   destination; do not delete or overwrite credentials automatically.
+4. Start Whisper in multi mode only. Check
+   `GET /api/v1/instances/<phone>/status`, send a test message and confirm
+   reconnect/restart without a new QR. Review per-instance plugin configuration
+   separately; the migration deliberately uses existing multi-instance defaults.
+5. For rollback, stop multi-instance before starting legacy. The retained root
+   credentials are a snapshot, not a guaranteed current session after multi
+   has used them. Never run the two copies at the same time. Do not assume
+   the original session can always be restored without pairing.
+
+For logging, `LOG_LEVEL=info` disables debug output by default and
+`PRISMA_LOG_QUERIES=false` keeps development database query logging off.
+Winston rotates its own application/error logs; external stdout redirection
+and PM2 logs need independent rotation. Existing database-backed instance logs
+are not pruned by this change.
