@@ -335,6 +335,9 @@ const instanceController = {
     // Get QR code for instance
     getQRCode: async (req, res) => {
         try {
+            res.vary('Accept');
+            res.set('Cache-Control', 'no-store');
+
             const { phone } = req.params;
             logger.info(`📱 QR code request received for ${phone}`);
             
@@ -357,6 +360,22 @@ const instanceController = {
                 });
             }
             
+            if (req.accepts(['application/json', 'text/html']) === 'text/html') {
+                return res.status(200).type('html').send(`
+                    <!DOCTYPE html>
+                    <html lang="en">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1">
+                            <title>Whisper API - QR Code</title>
+                        </head>
+                        <body>
+                            <img src="${status.qrCodeImage}" alt="WhatsApp QR Code">
+                        </body>
+                    </html>
+                `);
+            }
+
             res.status(200).json({
                 success: true,
                 data: {
