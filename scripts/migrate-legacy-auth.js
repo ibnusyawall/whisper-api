@@ -18,8 +18,8 @@ async function main() {
     if (!phone || !/^[1-9]\d{6,14}$/.test(phone)) {
         throw new Error('Use --phone with the international number (digits only).');
     }
-    if (process.env.WHATSAPP_MODE !== 'multi' || process.env.SANDBOX_MODE !== 'false') {
-        throw new Error('Set WHATSAPP_MODE=multi and SANDBOX_MODE=false before migration.');
+    if (process.env.SANDBOX_MODE !== 'false') {
+        throw new Error('Set SANDBOX_MODE=false before migration.');
     }
     const auth = path.join(root, 'auth');
     const target = path.join(auth, phone);

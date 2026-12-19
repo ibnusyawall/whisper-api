@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "whatsapp-multi-instance-api",
 		"name": "Whisper - WhatsApp API",
-		"description": "Complete API collection for WhatsApp management and messaging with configurable operational modes. Available modes: single (legacy only), multi (multi-instance only), both (hybrid mode).",
+		"description": "Multi-instance WhatsApp API for account management, messaging and monitoring.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
 		"version": {
 			"major": 1,
@@ -13,7 +13,7 @@
 	"item": [
 		{
 			"name": "🌐 Global Endpoints",
-			"description": "Global endpoints available in all operational modes",
+			"description": "Global capability discovery",
 			"item": [
 				{
 					"name": "Get Mode Information",
@@ -36,128 +36,8 @@
 			]
 		},
 		{
-			"name": "🔀 Single Instance (Legacy)",
-			"description": "Legacy endpoints for single WhatsApp instance operation. Available when WHATSAPP_MODE=single or WHATSAPP_MODE=both",
-			"item": [
-				{
-					"name": "System Monitoring",
-					"item": [
-						{
-							"name": "Ping - Health Check",
-							"request": {
-								"method": "GET",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"url": {
-									"raw": "{{base_url}}/api/v1/ping",
-									"host": ["{{base_url}}"],
-									"path": ["api", "v1", "ping"]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Status Check",
-							"request": {
-								"method": "GET",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"url": {
-									"raw": "{{base_url}}/api/v1/status",
-									"host": ["{{base_url}}"],
-									"path": ["api", "v1", "status"]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Get System Logs",
-							"request": {
-								"method": "GET",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"url": {
-									"raw": "{{base_url}}/api/v1/logs?limit=50",
-									"host": ["{{base_url}}"],
-									"path": ["api", "v1", "logs"],
-									"query": [
-										{
-											"key": "limit",
-											"value": "50"
-										}
-									]
-								}
-							},
-							"response": []
-						}
-					]
-				},
-				{
-					"name": "Messaging",
-					"item": [
-						{
-							"name": "Send Personal Message",
-							"request": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"phoneNumber\": \"6282299265151\",\n  \"message\": \"Hello! This is a test message from WhatsApp API.\"\n}"
-								},
-								"url": {
-									"raw": "{{base_url}}/api/v1/message",
-									"host": ["{{base_url}}"],
-									"path": ["api", "v1", "message"]
-								}
-							},
-							"response": []
-						},
-						{
-							"name": "Send Group Message",
-							"request": {
-								"method": "POST",
-								"header": [
-									{
-										"key": "Content-Type",
-										"value": "application/json"
-									}
-								],
-								"body": {
-									"mode": "raw",
-									"raw": "{\n  \"groupId\": \"120363042123456789@g.us\",\n  \"message\": \"Hello group! This is a test message from WhatsApp API.\"\n}"
-								},
-								"url": {
-									"raw": "{{base_url}}/api/v1/message/group",
-									"host": ["{{base_url}}"],
-									"path": ["api", "v1", "message", "group"]
-								}
-							},
-							"response": []
-						}
-					]
-				}
-			]
-		},
-		{
 			"name": "🏢 Multi-Instance Management",
-			"description": "Modern multi-instance WhatsApp API endpoints with /instances prefix. Available when WHATSAPP_MODE=multi or WHATSAPP_MODE=both",
+			"description": "Multi-instance WhatsApp API endpoints with /instances prefix",
 			"item": [
 				{
 					"name": "Instance Management",

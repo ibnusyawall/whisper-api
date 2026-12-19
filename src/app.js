@@ -6,9 +6,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const logger = require('./utils/logger');
-const whatsappService = require('./services/whatsapp.service');
 const instanceManager = require('./services/whatsappInstanceManager.service');
-const modeConfig = require('./config/mode.config');
 const routes = require('./routes');
 
 
@@ -19,12 +17,6 @@ const PORT = process.env.PORT || 3000;
 process.on('SIGINT', () => {
     logger.info('👋 Shutting down gracefully...');
     process.exit(0);
-});
-
-// Plugin management API 
-process.on('SIGUSR1', async () => {
-    logger.info('🔄 Reloading plugins...');
-    await whatsappService.reloadPlugins();
 });
 
 app.use(express.static(path.join(__dirname, '../public')));
@@ -81,30 +73,15 @@ app.use((req, res) => {
     });
 });
 
-// Initialize services based on configured mode
+// Multi-instance is the only runtime. An old environment value cannot enable legacy sockets.
 const initializeServices = async () => {
     try {
-        logger.info(`🔧 Starting in ${modeConfig.getModeDescription()}`);
-
-        // Initialize single-instance service (legacy) if enabled
-        if (modeConfig.isSingleModeEnabled()) {
-            logger.info('🔄 Initializing single-instance service (legacy)...');
-            await whatsappService.initialize();
-            logger.info('✅ Single-instance service initialized');
-        } else {
-            logger.info('⏭️  Single-instance service disabled');
+        if (process.env.WHATSAPP_MODE && process.env.WHATSAPP_MODE.toLowerCase() !== 'multi') {
+            logger.warn('WHATSAPP_MODE is obsolete; only multi-instance operation is supported. See the offline legacy migration guide.');
         }
-
-        // Initialize multi-instance manager if enabled
-        if (modeConfig.isMultiModeEnabled()) {
-            logger.info('🔄 Initializing multi-instance manager...');
-            await instanceManager.initialize();
-            logger.info('✅ Multi-instance manager initialized');
-        } else {
-            logger.info('⏭️  Multi-instance manager disabled');
-        }
-
-        logger.info('✅ WhatsApp services initialization completed');
+        logger.info('🔄 Initializing multi-instance manager...');
+        await instanceManager.initialize();
+        logger.info('✅ Multi-instance manager initialized');
     } catch (error) {
         logger.error('❌ Error initializing WhatsApp services:', error);
     }

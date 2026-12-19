@@ -1,7 +1,7 @@
 
 # WhatsApp API Collections
 
-This directory contains organized HTTP collections for testing the WhatsApp API across different operational modes.
+This directory contains organized HTTP collections for testing the WhatsApp API for the multi-instance service.
 
 ## 📁 Folder Structure
 
@@ -9,8 +9,6 @@ This directory contains organized HTTP collections for testing the WhatsApp API 
 api-collections/
 ├── global/
 │   └── global-endpoints.http       # Mode information and global endpoints
-├── single-instance/
-│   └── legacy-endpoints.http       # Legacy single-instance endpoints
 ├── multi-instance/
 │   └── multi-endpoints.http        # Multi-instance management endpoints
 ├── postman_collection.json         # Postman collection for GUI testing
@@ -19,46 +17,13 @@ api-collections/
 └── README.md                       # This file
 ```
 
-## 🎯 Operational Modes
-
-The API supports three operational modes configured via the `WHATSAPP_MODE` environment variable:
-
-### 1. Single Instance Mode (`WHATSAPP_MODE=single`)
-- **Endpoints Available**: Global + Single Instance (Legacy)
-- **Use Case**: Simple single WhatsApp instance operation
-- **Test Files**: `global/` + `single-instance/`
-
-### 2. Multi-Instance Mode (`WHATSAPP_MODE=multi`) - Default
-- **Endpoints Available**: Global + Multi-Instance (including plugin management)
-- **Use Case**: Managing multiple WhatsApp instances with per-instance plugin configuration
-- **Test Files**: `global/` + `multi-instance/`
-
-### 3. Hybrid Mode (`WHATSAPP_MODE=both`)
-- **Endpoints Available**: All endpoints
-- **Use Case**: Full flexibility with both legacy and multi-instance support
-- **Test Files**: All collections
-
 ## 🚀 Quick Start
 
-### 1. Check Current Mode
-Start by checking which mode is currently active:
-```http
-GET http://localhost:3000/api/v1/mode
-```
+1. Verify capabilities: `GET http://localhost:3000/api/v1/mode` (always multi).
+2. Use `multi-instance/multi-endpoints.http` and `multi-instance/webhook-history.http`.
+3. Run `integration-tests.http` with a dedicated test account only (its cleanup deletes the test instance).
 
-### 2. Test Based on Mode
-
-**For Single Instance Mode:**
-1. Use `global/global-endpoints.http`
-2. Use `single-instance/legacy-endpoints.http`
-
-**For Multi-Instance Mode:**
-1. Use `global/global-endpoints.http`
-2. Use `multi-instance/multi-endpoints.http`
-
-**For Hybrid Mode:**
-1. Use all collections
-2. Run `integration-tests.http` for complete workflow testing
+QR requests return JSON by default; open the same QR URL in a browser or send `Accept: text/html` for the scan-ready image.
 
 ## 📝 Using the Collections
 
@@ -71,11 +36,9 @@ GET http://localhost:3000/api/v1/mode
 ### Postman
 1. Import the `postman_collection.json` file into Postman
 2. The collection includes:
-   - 🌐 Global Endpoints (available in all modes)
-   - 🔀 Single Instance (Legacy) endpoints
+   - 🌐 Global Endpoints
    - 🏢 Multi-Instance Management endpoints (including 🔌 Plugin Management)
 3. Set up the environment variables (`base_url`, `phone_number`, etc.)
-4. The collection automatically organizes requests by operational mode
 
 ### Thunder Client
 1. Import the requests manually or use the Postman collection
@@ -115,7 +78,6 @@ The `http-client.env.json` file contains environment-specific variables:
 ### Integration Testing:
 Run the `integration-tests.http` file which includes:
 - Mode verification
-- Complete single-instance workflow
 - Complete multi-instance workflow
 - Error handling tests
 - Cleanup procedures
@@ -123,20 +85,14 @@ Run the `integration-tests.http` file which includes:
 ## 🛠️ Customization
 
 ### Adding New Tests:
-1. Choose the appropriate folder based on the endpoint's mode availability
+1. Choose the appropriate folder based on the endpoint's functionality
 2. Follow the existing format and naming conventions
 3. Add proper comments and error test cases
 4. Update environment variables if needed
 
-### Switching Modes:
-1. Update `WHATSAPP_MODE` in your `.env` file
-2. Restart the application
-3. Verify the mode change using the global endpoint
-4. Use the appropriate collection files for testing
-
 ## 🎨 Collection Features
 
-- **Clear Organization**: Endpoints grouped by functionality and mode
+- **Clear Organization**: Endpoints grouped by functionality
 - **Comprehensive Coverage**: All endpoints with examples and error cases
 - **Environment Support**: Variables for easy configuration
 - **Integration Testing**: Complete workflow validation
@@ -146,4 +102,3 @@ Run the `integration-tests.http` file which includes:
 
 - Postman Collection: `./postman_collection.json`
 - Application Configuration: `../.env`
-- Mode Configuration: `../src/config/mode.config.js`

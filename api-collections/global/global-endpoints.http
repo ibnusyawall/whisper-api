@@ -1,10 +1,10 @@
 ### Global WhatsApp API Endpoints
-### These endpoints are available in all operational modes
+### Capability discovery for multi-instance Whisper
 ### Base URL: http://localhost:3000/api/v1
 
 ###
 # Get Current Mode Information
-# Returns information about the current operational mode and enabled features
+# Returns information about the current capabilities (always multi)
 GET http://localhost:3000/api/v1/mode
 Content-Type: application/json
 
@@ -13,16 +13,14 @@ Content-Type: application/json
 # {
 #   "success": true,
 #   "data": {
-#     "mode": "both",
-#     "description": "Hybrid Mode (Single + Multi Instance)",
+#     "mode": "multi",
+#     "description": "Multi-Instance Mode",
 #     "features": {
-#       "singleInstance": true,
+#       "singleInstance": false,
 #       "multiInstance": true
 #     },
 #     "availableModes": {
-#       "SINGLE": "single",
-#       "MULTI": "multi",
-#       "BOTH": "both"
+#       "MULTI": "multi"
 #     }
 #   }
 # }

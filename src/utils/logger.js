@@ -63,34 +63,6 @@ const logger = winston.createLogger({
     ]
 });
 
-// Function to get all logs for API endpoint
-const getAllLogs = (limit = 100) => {
-    const allLogsPath = path.join(logsDir, 'app.log');
-
-    try {
-        if (fs.existsSync(allLogsPath)) {
-            const logData = fs.readFileSync(allLogsPath, 'utf8');
-            const logs = logData.split('\n')
-                .filter(line => line.trim() !== '')
-                .map(line => {
-                    try {
-                        return JSON.parse(line);
-                    } catch (e) {
-                        return { message: line, timestamp: new Date().toISOString() };
-                    }
-                })
-                .slice(-limit)
-                .reverse();
-
-            return logs;
-        }
-        return [];
-    } catch (error) {
-        logger.error('Error reading logs:', error);
-        return [];
-    }
-};
-
 // Create a logger wrapper that properly handles Baileys requirements
 class LoggerWrapper {
     constructor(winstonLogger) {
@@ -132,6 +104,5 @@ module.exports = {
     warn: loggerWrapper.warn.bind(loggerWrapper),
     debug: loggerWrapper.debug.bind(loggerWrapper),
     trace: loggerWrapper.trace.bind(loggerWrapper),
-    child: loggerWrapper.child.bind(loggerWrapper),
-    getAllLogs
+    child: loggerWrapper.child.bind(loggerWrapper)
 };

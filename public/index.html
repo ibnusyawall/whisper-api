@@ -339,26 +339,8 @@
                 </div>
             </div>
 
-            <!-- Operational Modes -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-                <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
-                    <div class="flex items-center mb-4">
-                        <div class="bg-indigo-100 p-2 rounded-full mr-3">
-                            <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-                            </svg>
-                        </div>
-                        <h4 class="text-lg font-semibold">Single Instance</h4>
-                    </div>
-                    <p class="text-gray-600 mb-3">Perfect for basic WhatsApp messaging with one account.</p>
-                    <ul class="text-sm text-gray-500 space-y-1">
-                        <li>• Simple QR code authentication</li>
-                        <li>• Direct message sending</li>
-                        <li>• Lightweight setup</li>
-                    </ul>
-                </div>
-
+            <!-- Multi-instance management -->
+            <div class="mb-12">
                 <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition border-2 border-indigo-200">
                     <div class="flex items-center mb-4">
                         <div class="bg-indigo-100 p-2 rounded-full mr-3">
@@ -369,31 +351,12 @@
                             </svg>
                         </div>
                         <h4 class="text-lg font-semibold">Multi-Instance</h4>
-                        <span class="ml-2 bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded">Default</span>
                     </div>
                     <p class="text-gray-600 mb-3">Manage multiple WhatsApp accounts simultaneously.</p>
                     <ul class="text-sm text-gray-500 space-y-1">
                         <li>• Multiple concurrent sessions</li>
                         <li>• Database-backed management</li>
                         <li>• Advanced webhook support</li>
-                    </ul>
-                </div>
-
-                <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition">
-                    <div class="flex items-center mb-4">
-                        <div class="bg-indigo-100 p-2 rounded-full mr-3">
-                            <svg class="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M8 9l3 3-3 3m13 0h-6m-2-5a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                            </svg>
-                        </div>
-                        <h4 class="text-lg font-semibold">Hybrid Mode</h4>
-                    </div>
-                    <p class="text-gray-600 mb-3">Combine both single and multi-instance capabilities.</p>
-                    <ul class="text-sm text-gray-500 space-y-1">
-                        <li>• All endpoints available</li>
-                        <li>• Maximum flexibility</li>
-                        <li>• Development-friendly</li>
                     </ul>
                 </div>
             </div>
@@ -407,7 +370,7 @@
                             class="bg-indigo-600 text-white rounded-full w-12 h-12 flex items-center justify-center mx-auto mb-4 text-xl font-bold">
                             1</div>
                         <h5 class="font-semibold mb-2">Configure</h5>
-                        <p class="text-sm text-gray-600">Set up environment variables and choose operational mode</p>
+                        <p class="text-sm text-gray-600">Configure environment variables and MongoDB</p>
                     </div>
                     <div class="text-center">
                         <div

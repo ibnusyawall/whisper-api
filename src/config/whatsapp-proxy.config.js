@@ -1,4 +1,4 @@
-// HTTP CONNECT proxy configuration shared by single and multi-instance Baileys sockets.
+// HTTP CONNECT proxy configuration shared by all multi-instance Baileys sockets.
 const { HttpsProxyAgent } = require('https-proxy-agent');
 const { ProxyAgent } = require('undici');
 

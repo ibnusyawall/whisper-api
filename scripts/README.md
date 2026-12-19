@@ -142,8 +142,9 @@ Do not run it on a live session.
 
 1. Stop all Whisper processes (including PM2 workers). Keep MongoDB running.
    Disable any scheduled sandbox cleanup. Back up auth and the database securely.
-2. Set `WHATSAPP_MODE=multi` and `SANDBOX_MODE=false` in the actual service
-   environment; do not start hybrid or legacy with the copied credentials.
+2. Set `SANDBOX_MODE=false` in the actual service environment. Current Whisper
+   supports only multi-instance operation; never start an older legacy build
+   with the copied credentials.
 3. From the repository root, run `npx prisma generate` if needed, then:
 
 ```bash
@@ -156,11 +157,11 @@ node scripts/migrate-legacy-auth.js --phone 628123456789 --apply
    database record exists, the script refuses to overwrite it. If it cannot
    verify the account identity or fails partway through, stop and inspect the
    destination; do not delete or overwrite credentials automatically.
-4. Start Whisper in multi mode only. Check
+4. Start Whisper. Check
    `GET /api/v1/instances/<phone>/status`, send a test message and confirm
    reconnect/restart without a new QR. Review per-instance plugin configuration
    separately; the migration deliberately uses existing multi-instance defaults.
-5. For rollback, stop multi-instance before starting legacy. The retained root
+5. For rollback to an older legacy build, stop multi-instance before starting legacy. The retained root
    credentials are a snapshot, not a guaranteed current session after multi
    has used them. Never run the two copies at the same time. Do not assume
    the original session can always be restored without pairing.

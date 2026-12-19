@@ -85,35 +85,33 @@ For comprehensive API documentation, including all available endpoints, request/
 
 📚 **[API Collections Documentation](api-collections/README.md)**
 
-The API supports multiple operational modes:
-- **Single Instance Mode**: Legacy endpoints for single WhatsApp instance
-- **Multi-Instance Mode**: Advanced endpoints for managing multiple WhatsApp instances
-- **Hybrid Mode**: Both single and multi-instance endpoints available simultaneously
+Whisper runs exclusively as a multi-instance service, even when managing a single account.
 
 Key endpoint categories:
-- 🌐 **Global Endpoints**: Mode information and system status
-- 🔀 **Single Instance (Legacy)**: Basic WhatsApp messaging functionality
-- 🏢 **Multi-Instance Management**: Instance creation, monitoring, messaging, webhook management, and plugin configuration
+- **Global Endpoints**: Capability discovery (`GET /api/v1/mode`, always `multi`) and global webhook history
+- **Instance Management**: Creation, QR pairing, status, logs, messaging, webhooks and plugin configuration
+
+### Upgrading from legacy/hybrid
+
+The old single-instance endpoints and runtime have been removed. Remove `WHATSAPP_MODE` from your environment. Existing multi-instance sessions remain in `auth/<phone>/` and need no migration. If you still have a root legacy session, stop all Whisper processes, disable sandbox cleanup, back up auth/database, and follow the [offline migration guide](scripts/README.md#offline-legacy-to-multi-instance-migration) before starting the upgraded service. The multi-instance runtime never migrates or removes root auth files automatically. Keep scheduled sandbox cleanup disabled.
+
+| Removed endpoint | Use instead |
+|---|---|
+| `GET /api/v1/ping` | `GET /api/v1/instances/{phone}/ping` |
+| `GET /api/v1/status` | `GET /api/v1/instances/{phone}/status` |
+| `GET /api/v1/logs` | `GET /api/v1/instances/{phone}/logs` |
+| `POST /api/v1/message` | `POST /api/v1/instances/{phone}/send-message` (body: `to`, `message`) |
+| `POST /api/v1/message/group` | `POST /api/v1/instances/{phone}/send-group-message` (body: `groupId`, `message`) |
 
 ## First Time Setup
 
-### Single Instance Mode Setup
-1. Ensure `WHATSAPP_MODE=single` or `WHATSAPP_MODE=both` in your `.env` file
-2. Start the server: `npm start` or `npm run dev`
-3. Scan the QR code displayed in the terminal using WhatsApp on your phone
-4. Check connection status: `GET /api/v1/status`
-5. Start sending messages using legacy endpoints
-
-### Multi-Instance Mode Setup
-1. Ensure `WHATSAPP_MODE=multi` or `WHATSAPP_MODE=both` in your `.env` file
-2. Configure `DATABASE_URL` in your `.env` file
-3. Set up the database: `npx prisma generate && npx prisma db push`
-4. Start the server: `npm start` or `npm run dev`
-5. Create a WhatsApp instance: `POST /api/v1/instances`
-6. Get the QR code: `GET /api/v1/instances/{phone}/qr`
-7. Scan the QR code with WhatsApp on your phone
-8. Check instance status: `GET /api/v1/instances/{phone}/status`
-9. Start sending messages using multi-instance endpoints
+1. Configure `DATABASE_URL`, set `NODE_ENV=production` and `SANDBOX_MODE=false` for persistent sessions, and disable any scheduled sandbox cleanup.
+2. Set up the database: `npx prisma generate && npx prisma db push`
+3. Start the server: `npm start` or `npm run dev`
+4. Create a WhatsApp instance: `POST /api/v1/instances`
+5. Open `GET /api/v1/instances/{phone}/qr` in a browser and scan the QR.
+6. Check instance status: `GET /api/v1/instances/{phone}/status`
+7. Send messages using the instance-specific endpoints.
 
 ### Quick Test Commands
 ```bash
@@ -135,23 +133,19 @@ curl http://localhost:3000/api/v1/instances/628123456789/qr
 src/
 ├── app.js                 # Main application file
 ├── config/                # Configuration files
-│   └── mode.config.js     # WhatsApp mode configuration
+│   └── whatsapp-proxy.config.js # Optional HTTP proxy
 ├── controllers/           # Request handlers
 │   ├── instance.controller.js # Multi-instance management
-│   ├── log.controller.js     # Logging handler
-│   ├── message.controller.js # Message sending handler
 │   ├── mode.controller.js    # Mode information handler
-│   ├── ping.controller.js    # Health check handler
-│   ├── status.controller.js  # Status check handler
 │   └── webhook.controller.js # Webhook management
 ├── core/                  # Core system components
+│   ├── connection-recovery.core.js # Reconnect scheduling
 │   └── plugin-manager.core.js # Plugin management system
 ├── database/              # Database connection and setup
 │   └── prisma.js         # Prisma client configuration
 ├── plugins/              # Optional features as plugins
 │   ├── admin-commands.plugin.js
 │   ├── anti-mention.plugin.js
-│   ├── eval-command.plugin.js
 │   └── welcome-group.plugin.js
 ├── routes/               # API route definitions
 │   └── index.js         # Main routing configuration
@@ -160,15 +154,14 @@ src/
 │   ├── instanceService.js           # Instance management service
 │   ├── messageService.js           # Message handling service
 │   ├── webhookService.js           # Webhook management service
-│   ├── whatsapp.service.js         # Legacy WhatsApp service
 │   └── whatsappInstanceManager.service.js # Multi-instance manager
 └── utils/                # Utility functions
+    ├── instance-runtime-logger.js # Per-instance runtime diagnostics
     └── logger.js         # Winston logger utility
 
 api-collections/          # API testing collections
 ├── global/              # Global endpoint tests
 ├── multi-instance/      # Multi-instance endpoint tests
-├── single-instance/     # Legacy endpoint tests
 ├── postman_collection.json # Postman collection
 └── README.md           # API documentation
 
@@ -191,17 +184,14 @@ Configure the following environment variables in your `.env` file:
 PORT=3000                    # Port number for the server (default: 3000)
 NODE_ENV=production          # Environment mode: development, production
 
-# Database Configuration (Required for Multi-Instance Mode)
+# Database Configuration (Required)
 DATABASE_URL="mongodb://localhost:27017/whisper-api"
                             # MongoDB connection string for Prisma
                             # Format: mongodb://[username:password@]host[:port]/database
                             # Example: mongodb://user:pass@localhost:27017/whisper-api
 
-# WhatsApp Configuration
-WHATSAPP_MODE=multi         # Operational mode: single, multi, both
-                            # - single: Legacy single-instance only
-                            # - multi: Multi-instance management only (default)
-                            # - both: Hybrid mode
+# Sandbox Configuration (disable scheduled cleanup for persistent sessions)
+SANDBOX_MODE=false
 
 # Logging Configuration
 LOG_LEVEL=info              # Logging level: error, warn, info, debug
@@ -214,18 +204,10 @@ DEBUG=true                  # Enable verbose debug output: true, false
 |----------|-------------|---------|----------|
 | `PORT` | Server port number | `3000` | No |
 | `NODE_ENV` | Application environment | `production` | No |
-| `DATABASE_URL` | MongoDB connection string | - | Yes (for multi-instance) |
-| `WHATSAPP_MODE` | Operational mode | `multi` | No |
+| `DATABASE_URL` | MongoDB connection string | - | Yes |
+| `SANDBOX_MODE` | Sandbox mode (disable scheduled cleanup for persistent sessions) | `true` | No |
 | `LOG_LEVEL` | Logging verbosity | `info` | No |
 | `DEBUG` | Debug mode toggle | `false` | No |
-
-### Mode Configuration
-
-The `WHATSAPP_MODE` variable determines which endpoints are available:
-
-- **`single`**: Only legacy single-instance endpoints (`/api/v1/ping`, `/api/v1/message`, etc.)
-- **`multi`**: Only multi-instance endpoints (`/api/v1/instances/*`, webhooks, etc.)
-- **`both`**: All endpoints available (recommended for development)
 
 ### Database Setup
 
@@ -284,6 +266,9 @@ This setup provides a complete, isolated environment for running the database wi
 - `app.log` - all application logs
 - `error.log` - error logs only
 - Automatic log rotation (5MB per file, max 10 files)
+- MongoDB `instance_logs` stores per-instance Baileys error/fatal diagnostics, WebSocket warnings and unexpected connection closures. Read them with `GET /api/v1/instances/{phone}/logs?level=error` (or `level=warn`).
+- The runtime log queue is bounded and batched; on overload or database failure it reports dropped diagnostics in application logs without blocking reconnect. Raw library console output is not attributed to an instance. No raw Baileys objects or stacks are persisted by the runtime logger.
+- Instance logs are not automatically pruned in persistent mode; monitor database growth and apply your retention policy before a large deployment.
 
 ## Error Handling
 
@@ -341,15 +326,15 @@ pm2 save
 
 ```bash
 # Health check
-curl -X GET http://localhost:3000/api/v1/ping
+curl -X GET http://localhost:3000/api/v1/instances/628123456789/ping
 
 # Send message
-curl -X POST http://localhost:3000/api/v1/message \
+curl -X POST http://localhost:3000/api/v1/instances/628123456789/send-message \
   -H "Content-Type: application/json" \
-  -d '{"phoneNumber":"628123456789","message":"Hello World!"}'
+  -d '{"to":"628111222333","message":"Hello World!"}'
 
 # Check status
-curl -X GET http://localhost:3000/api/v1/status
+curl -X GET http://localhost:3000/api/v1/instances/628123456789/status
 ```
 
 ### Using JavaScript/Node.js
@@ -360,8 +345,8 @@ const axios = require('axios');
 // Send message
 const sendMessage = async () => {
   try {
-    const response = await axios.post('http://localhost:3000/api/v1/message', {
-      phoneNumber: '628123456789',
+    const response = await axios.post('http://localhost:3000/api/v1/instances/628123456789/send-message', {
+      to: '628111222333',
       message: 'Hello from Whisper API!'
     });
     console.log(response.data);
@@ -374,28 +359,19 @@ const sendMessage = async () => {
 ## Notes
 
 ### General Notes
-- The API supports three operational modes: `single`, `multi`, and `both` (hybrid)
-- Check current mode with `GET /api/v1/mode` before using specific endpoints
+- All instances use the same multi-instance API contract.
 - Keep the server running to maintain WhatsApp connections
 - All API responses follow a consistent format with `success`, `data`, and `message` fields
 
-### Single Instance Mode
-- QR code appears in terminal on first run or after logout
-- WhatsApp session is stored in the `auth/` directory
-- Don't delete the `auth/` folder to maintain session
-- Service will automatically reconnect if disconnected
-- Only one WhatsApp connection can be active at a time
-
-### Multi-Instance Mode
+### Instances
 - Requires MongoDB database connection for instance management
-- Each instance has its own authentication state stored in the database
+- Each instance has its own authentication state stored in `auth/<phone>/`; instance metadata is stored in MongoDB
 - QR codes are retrieved via API endpoints (`/api/v1/instances/{phone}/qr`)
 - Multiple WhatsApp instances can run simultaneously
 - Instance data persists between server restarts
 - Webhooks can be configured per instance for real-time notifications
 
 ### Webhooks
-- Only available in multi-instance mode
 - Configure webhooks per instance for different events
 - Supported events: `message_received`, `message_sent`, `connection_status`, etc.
 - Webhook URLs should be publicly accessible HTTPS endpoints
@@ -410,30 +386,18 @@ const sendMessage = async () => {
 
 ### 1. QR Code Issues
 
-#### Single Instance Mode
-- QR code not appearing in terminal: Delete the `auth/` folder and restart the application
-- QR code expired: Restart the server to generate a new QR code
-- Authentication failed: Clear the `auth/` folder and scan a fresh QR code
-
-#### Multi-Instance Mode
 - QR code not generated: Check if instance exists with `GET /api/v1/instances/{phone}/status`
-- QR code endpoint returns error: Ensure the instance is in `pending` or `disconnected` state
-- QR code expired: Call `POST /api/v1/instances/{phone}/restart` to generate a new one
+- QR returns 400 if no QR is available, including when already connected
+- QR code expired: Refresh the endpoint to retrieve the current QR; restart the instance only if needed
 
 ### 2. Connection and Message Issues
 
-#### Single Instance Mode
-- Connection lost: Check status with `GET /api/v1/status` and restart if needed
-- Messages not sending: Verify connection status and phone number format (628xxxxxxxxx)
-- Service disconnected: Check logs and restart the application
-
-#### Multi-Instance Mode
 - Instance not connecting: Check instance status with `GET /api/v1/instances/{phone}/status`
 - Messages failing: Ensure instance is in `connected` state before sending
 - Multiple instances failing: Check database connection and MongoDB availability
 - Webhook not receiving events: Verify webhook URL is accessible and uses HTTPS
 
-### 3. Database Issues (Multi-Instance Mode)
+### 3. Database Issues
 - Connection failed: Verify `DATABASE_URL` in `.env` file
 - Schema out of sync: Run `npx prisma db push` to update database schema
 - Migration errors: Run `npx prisma generate` followed by `npx prisma db push`
@@ -441,7 +405,7 @@ const sendMessage = async () => {
 
 ### 4. Server and Configuration Issues
 - Port already in use: Change `PORT` in `.env` or kill existing processes with `lsof -ti:3000 | xargs kill -9`
-- Wrong operational mode: Check `WHATSAPP_MODE` in `.env` and restart server
+- Legacy endpoints return 404; use the instance-specific routes listed above
 - Environment variables not loaded: Ensure `.env` file exists and is properly formatted
 - Service instability: Check logs in `logs/` directory for detailed error information
 
@@ -452,7 +416,7 @@ const sendMessage = async () => {
 - Log file size: Configure log rotation or clear old logs from `logs/` directory
 
 ### 6. Development and Testing Issues
-- API endpoints not working: Verify the correct mode is set and endpoints are available
+- API endpoints not working: Check the instance-specific route and status
 - CORS errors: Configure CORS settings if accessing from browser applications
 - Authentication errors: Ensure proper headers and request format as per API documentation
 - Webhook testing: Use tools like ngrok for local webhook testing with public HTTPS URLs

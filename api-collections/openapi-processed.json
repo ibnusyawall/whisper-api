@@ -2,7 +2,7 @@
   "openapi": "3.0.0",
   "info": {
     "title": "Whisper - WhatsApp API",
-    "description": "Complete API collection for WhatsApp management and messaging with configurable operational modes. Available modes: single (legacy only), multi (multi-instance only), both (hybrid mode).",
+    "description": "Multi-instance WhatsApp API for account management, messaging and monitoring.",
     "version": "1.0.0"
   },
   "servers": [
@@ -18,21 +18,11 @@
   "tags": [
     {
       "name": "🌐 Global Endpoints",
-      "description": "Global endpoints available in all operational modes"
-    },
-    {
-      "name": "🔀 Single Instance (Legacy)",
-      "description": "Legacy endpoints for single WhatsApp instance operation. Available when WHATSAPP_MODE=single or WHATSAPP_MODE=both"
-    },
-    {
-      "name": "🔀 Single Instance (Legacy) > System Monitoring"
-    },
-    {
-      "name": "🔀 Single Instance (Legacy) > Messaging"
+      "description": "Global capability discovery"
     },
     {
       "name": "🏢 Multi-Instance Management",
-      "description": "Modern multi-instance WhatsApp API endpoints with /instances prefix. Available when WHATSAPP_MODE=multi or WHATSAPP_MODE=both"
+      "description": "Multi-instance WhatsApp API endpoints with /instances prefix"
     },
     {
       "name": "🏢 Multi-Instance Management > Instance Management"
@@ -103,271 +93,8 @@
               }
             }
           }
-        }
-      }
-    },
-    "/api/v1/ping": {
-      "get": {
-        "tags": [
-          "🔀 Single Instance (Legacy) > System Monitoring"
-        ],
-        "summary": "Ping - Health Check",
-        "parameters": [
-          {
-            "name": "Content-Type",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            },
-            "example": "application/json"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "description": "Indicates if the request was successful",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Human-readable message about the result",
-                      "example": "Operation completed successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "description": "Response data object"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/status": {
-      "get": {
-        "tags": [
-          "🔀 Single Instance (Legacy) > System Monitoring"
-        ],
-        "summary": "Status Check",
-        "parameters": [
-          {
-            "name": "Content-Type",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            },
-            "example": "application/json"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "description": "Indicates if the request was successful",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Human-readable message about the result",
-                      "example": "Operation completed successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "description": "Response data object"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/logs": {
-      "get": {
-        "tags": [
-          "🔀 Single Instance (Legacy) > System Monitoring"
-        ],
-        "summary": "Get System Logs",
-        "parameters": [
-          {
-            "name": "Content-Type",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            },
-            "example": "application/json"
-          },
-          {
-            "name": "limit",
-            "in": "query",
-            "schema": {
-              "type": "integer"
-            },
-            "example": "50"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "description": "Indicates if the request was successful",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Human-readable message about the result",
-                      "example": "Operation completed successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "description": "Response data object"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/message": {
-      "post": {
-        "tags": [
-          "🔀 Single Instance (Legacy) > Messaging"
-        ],
-        "summary": "Send Personal Message",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "example": {
-                  "phoneNumber": "6282299265151",
-                  "message": "Hello! This is a test message from WhatsApp API."
-                }
-              }
-            }
-          }
         },
-        "parameters": [
-          {
-            "name": "Content-Type",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            },
-            "example": "application/json"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "description": "Indicates if the request was successful",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Human-readable message about the result",
-                      "example": "Operation completed successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "description": "Response data object"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/message/group": {
-      "post": {
-        "tags": [
-          "🔀 Single Instance (Legacy) > Messaging"
-        ],
-        "summary": "Send Group Message",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "example": {
-                  "groupId": "120363042123456789@g.us",
-                  "message": "Hello group! This is a test message from WhatsApp API."
-                }
-              }
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "Content-Type",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            },
-            "example": "application/json"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "description": "Indicates if the request was successful",
-                      "example": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "description": "Human-readable message about the result",
-                      "example": "Operation completed successfully"
-                    },
-                    "data": {
-                      "type": "object",
-                      "description": "Response data object"
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
+        "description": "Compatibility endpoint: always reports multi-instance capabilities."
       }
     },
     "/api/v1/instances": {
@@ -750,10 +477,22 @@
                     }
                   }
                 }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
               }
             }
+          },
+          "400": {
+            "description": "QR code not available"
+          },
+          "404": {
+            "description": "Instance not found"
           }
-        }
+        },
+        "description": "Returns the current QR as JSON by default, or HTML when Accept negotiates text/html. Returns 400 if no QR is available."
       }
     },
     "/api/v1/instances/{phone_number}/ping": {

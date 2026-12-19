@@ -1,5 +1,5 @@
 ### Integration Tests for WhatsApp API
-### Complete workflow testing across all modes
+### Complete multi-instance workflow (dedicated test account only)
 ### Base URL: http://localhost:3000/api/v1
 
 #####################
@@ -7,52 +7,21 @@
 #####################
 
 ###
-# 1. Check Current Mode
+# Check Current Mode
 GET http://localhost:3000/api/v1/mode
 Content-Type: application/json
 
 #####################
-### SINGLE INSTANCE WORKFLOW
-### (Available when mode=single or mode=both)
-#####################
-
-###
-# 2. Health Check - Legacy
-GET http://localhost:3000/api/v1/ping
-Content-Type: application/json
-
-###
-# 3. Status Check - Legacy
-GET http://localhost:3000/api/v1/status
-Content-Type: application/json
-
-###
-# 4. Send Test Message - Legacy
-POST http://localhost:3000/api/v1/message
-Content-Type: application/json
-
-{
-  "phoneNumber": "{{test_phone}}",
-  "message": "Integration test message from legacy API"
-}
-
-###
-# 5. Check System Logs - Legacy
-GET http://localhost:3000/api/v1/logs?limit=10
-Content-Type: application/json
-
-#####################
 ### MULTI-INSTANCE WORKFLOW
-### (Available when mode=multi or mode=both)
 #####################
 
 ###
-# 6. Get All Instances
+# Get All Instances
 GET http://localhost:3000/api/v1/instances
 Content-Type: application/json
 
 ###
-# 7. Create Test Instance
+# Create Test Instance
 POST http://localhost:3000/api/v1/instances
 Content-Type: application/json
 
@@ -63,17 +32,22 @@ Content-Type: application/json
 }
 
 ###
-# 8. Get QR Code for Authentication
+# Get QR Code for Authentication
 GET http://localhost:3000/api/v1/instances/{{phone_number}}/qr
-Content-Type: application/json
+Accept: application/json
 
 ###
-# 9. Check Instance Status
+# Get QR as HTML (while waiting for pairing)
+GET http://localhost:3000/api/v1/instances/{{phone_number}}/qr
+Accept: text/html
+
+###
+# Check Instance Status
 GET http://localhost:3000/api/v1/instances/{{phone_number}}/status
 Content-Type: application/json
 
 ###
-# 10. Send Message from Instance
+# Send Message from Instance
 POST http://localhost:3000/api/v1/instances/{{phone_number}}/send-message
 Content-Type: application/json
 
@@ -83,7 +57,7 @@ Content-Type: application/json
 }
 
 ###
-# 11. Send Media from Instance
+# Send Media from Instance
 POST http://localhost:3000/api/v1/instances/{{phone_number}}/send-media
 Content-Type: application/json
 
@@ -97,12 +71,12 @@ Content-Type: application/json
 }
 
 ###
-# 12. Check Instance Logs
-GET http://localhost:3000/api/v1/instances/{{phone_number}}/logs?limit=10
+# Check Instance Logs
+GET http://localhost:3000/api/v1/instances/{{phone_number}}/logs?level=error&limit=10
 Content-Type: application/json
 
 ###
-# 13. Update Instance Info
+# Update Instance Info
 PUT http://localhost:3000/api/v1/instances/{{phone_number}}
 Content-Type: application/json
 
@@ -112,7 +86,7 @@ Content-Type: application/json
 }
 
 ###
-# 14. Verify Update
+# Verify Update
 GET http://localhost:3000/api/v1/instances/{{phone_number}}
 Content-Type: application/json
 
@@ -121,12 +95,12 @@ Content-Type: application/json
 #####################
 
 ###
-# 15. Delete Test Instance (Cleanup)
+# Delete Test Instance (Cleanup)
 DELETE http://localhost:3000/api/v1/instances/{{phone_number}}
 Content-Type: application/json
 
 ###
-# 16. Verify Deletion
+# Verify Deletion
 GET http://localhost:3000/api/v1/instances/{{phone_number}}
 Content-Type: application/json
 
@@ -135,21 +109,12 @@ Content-Type: application/json
 #####################
 
 ###
-# 17. Test Non-existent Instance
-GET http://localhost:3000/api/v1/instances/628999999999
+# Test Non-existent Instance
+GET http://localhost:3000/api/v1/instances/628999999999/qr
 Content-Type: application/json
 
 ###
-# 18. Test Invalid Message (Legacy)
-POST http://localhost:3000/api/v1/message
-Content-Type: application/json
-
-{
-  "message": "Missing phone number"
-}
-
-###
-# 19. Test Invalid Message (Multi-instance)
+# Test Invalid Message (Multi-instance)
 POST http://localhost:3000/api/v1/instances/628999999999/send-message
 Content-Type: application/json
 
@@ -159,6 +124,6 @@ Content-Type: application/json
 }
 
 ###
-# 20. Final Status Check
+# Final Status Check
 GET http://localhost:3000/api/v1/mode
 Content-Type: application/json
