@@ -18,6 +18,10 @@ class InstanceLogService {
     });
   }
 
+  async createMany(entries) {
+    return await prisma.instanceLog.createMany({ data: entries });
+  }
+
   /**
    * Create log entry by instance phone number
    * @param {Object} data - Log data

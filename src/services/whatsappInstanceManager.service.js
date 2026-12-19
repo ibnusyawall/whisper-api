@@ -19,10 +19,12 @@ const webhookService = require('./webhookService');
 const webhookHistoryService = require('./webhookHistoryService');
 const axios = require('axios');
 const instanceLogService = require('./instanceLogService');
+const InstanceRuntimeLogger = require('../utils/instance-runtime-logger');
 
 class WhatsAppInstance {
     constructor(instanceData) {
         this.instanceData = instanceData;
+        this.runtimeLogger = new InstanceRuntimeLogger(instanceData.id, instanceData.phone);
         this.sock = null;
         this.isConnected = false;
         this.connectionStatus = 'disconnected';
@@ -76,37 +78,7 @@ class WhatsAppInstance {
                 auth: state,
                 ...proxy.socketOptions,
                 printQRInTerminal: false,
-                logger: {
-                    level: 'error',
-                    trace: () => {},
-                    debug: () => {},
-                    info: () => {},
-                    warn: () => {},
-                    error: (data, msg) => {
-                        // Only log meaningful errors, ignore debug objects
-                        if (msg && typeof msg === 'string') {
-                            logger.error(`[Baileys] ${msg}`);
-                        } else if (data && data.err && data.err instanceof Error) {
-                            logger.error(`[Baileys] ${data.err.message}`);
-                        }
-                    },
-                    fatal: (msg) => logger.error(`[Baileys Fatal] ${msg}`),
-                    child: () => ({
-                        level: 'error',
-                        trace: () => {},
-                        debug: () => {},
-                        info: () => {},
-                        warn: () => {},
-                        error: (data, msg) => {
-                            if (msg && typeof msg === 'string') {
-                                logger.error(`[Baileys] ${msg}`);
-                            } else if (data && data.err && data.err instanceof Error) {
-                                logger.error(`[Baileys] ${data.err.message}`);
-                            }
-                        },
-                        fatal: (msg) => logger.error(`[Baileys Fatal] ${msg}`)
-                    })
-                },
+                logger: this.runtimeLogger.baileys,
                 cachedGroupMetadata: async (jid) => {
                     if (this.groupMetadataCache.has(jid)) {
                         return this.groupMetadataCache.get(jid);
@@ -188,6 +160,10 @@ class WhatsAppInstance {
                     this.isConnected = false;
                     this.recovery.markDisconnected();
                     logger.info(`🔌 Connection closed for ${this.instanceData.phone}. Reason: ${disconnectReason}, Error: ${errorMessage}`);
+                    if (!wasManualRestart && disconnectReason !== 515) {
+                        this.runtimeLogger.record('warn', 'Connection', lastDisconnect?.error,
+                            `Connection closed (reason=${disconnectReason ?? 'unknown'})`);
+                    }
 
                     if (wasManualRestart) {
                         this.recovery.cancelRetry();
@@ -268,7 +244,7 @@ class WhatsAppInstance {
                     message: `Connection status changed: ${connection}`
                 });
             } catch (error) {
-                logger.error(`Connection event handler failed for ${this.instanceData.phone}: ${error.message}`);
+                this.runtimeLogger.record('error', 'Connection', error, 'Connection event handler failed');
             }
         });
 
@@ -281,35 +257,11 @@ class WhatsAppInstance {
             // Handle call updates if needed
         });
         
-        // Handle stream errors and message decryption failures
-        this.sock.ws.on('error', (error) => {
-            logger.warn(`WebSocket error for ${this.instanceData.phone}: ${error.message}`);
+        // Socket-local errors are attributable to this instance; never wrap global console.error.
+        socket.ws.on('error', (error) => {
+            if (socket !== this.sock || this.recovery.stopped) return;
+            this.runtimeLogger.record('warn', 'WebSocket', error, 'WebSocket error');
         });
-        
-        // Override console.error to catch Baileys internal errors
-        const originalConsoleError = console.error;
-        console.error = (...args) => {
-            const errorString = args.join(' ');
-            
-            // Check for MAC errors and other Baileys-related errors
-            if (errorString.includes('Bad MAC') || 
-                errorString.includes('failed to decrypt message') ||
-                errorString.includes('Session error')) {
-                
-                logger.warn(`[Baileys MAC Error Handled] ${errorString}`);
-                // Don't crash the application - just log and continue
-                return;
-            }
-            
-            // Check for stream errors
-            if (errorString.includes('stream errored out')) {
-                logger.warn(`[Baileys Stream Error] ${errorString}`);
-                return;
-            }
-            
-            // Call original console.error for other errors
-            originalConsoleError.apply(console, args);
-        };
     }
 
     async handleGroupUpdate(update) {
@@ -919,6 +871,7 @@ class WhatsAppInstanceManager {
             const instance = this.instances.get(phone);
             if (instance) {
                 await instance.disconnect();
+                await instance.runtimeLogger.stop();
                 this.instances.delete(phone);
             }
 
